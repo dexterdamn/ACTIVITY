@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficTally — Vehicle Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #e8f4fd;
+    --white: #ffffff;
+    --mint: #d4f5e9;
+    --peach: #fde8d8;
+    --lavender: #ede8fd;
+    --yellow: #fdf5d4;
+    --ink: #1a1f2e;
+    --ink-light: #4a5568;
+    --ink-faint: #9aa3b2;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --orange: #f97316;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --card-shadow-hover: 0 8px 24px rgba(0,0,0,0.13);
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--sky);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(59,130,246,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(139,92,246,0.06) 0%, transparent 50%);
+  }
+
+  /* ── SPLASH ── */
+  .splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--white);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+  }
+  .splash-emoji { font-size: 56px; animation: bounce 0.8s ease infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  .splash-label {
+    font-family: 'Caveat', cursive;
+    font-size: 1.6rem; color: var(--blue); font-weight: 700;
+  }
+  .splash-dots { display: flex; gap: 6px; margin-top: 8px; }
+  .splash-dots span {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--blue);
+    animation: dotPulse 1s ease-in-out infinite;
+  }
+  .splash-dots span:nth-child(2) { animation-delay: 0.2s; background: var(--orange); }
+  .splash-dots span:nth-child(3) { animation-delay: 0.4s; background: var(--green); }
+  @keyframes dotPulse {
+    0%,100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.4); opacity: 1; }
+  }
+
+  /* ── AUTH ── */
+  .auth-page {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .auth-box {
+    background: var(--white);
+    border-radius: 24px;
+    box-shadow: var(--card-shadow-hover);
+    width: 100%; max-width: 420px;
+    padding: 40px 36px;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .auth-header { text-align: center; margin-bottom: 28px; }
+  .auth-logo { font-size: 48px; margin-bottom: 8px; }
+  .auth-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem; color: var(--blue); font-weight: 700;
+  }
+  .auth-sub { font-size: 0.85rem; color: var(--ink-faint); margin-top: 4px; }
+
+  .tab-row {
+    display: flex; gap: 4px;
+    background: var(--sky);
+    border-radius: 12px; padding: 4px;
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px;
+    border: none; border-radius: 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    background: transparent; color: var(--ink-faint);
+  }
+  .tab-btn.active {
+    background: var(--white);
+    color: var(--blue);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 0.75rem; font-weight: 800;
+    color: var(--ink-light); letter-spacing: 0.5px;
+    text-transform: uppercase; margin-bottom: 5px;
+  }
+  .field input, .field select {
+    width: 100%; padding: 11px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem; color: var(--ink);
+    background: var(--white);
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+  .field input::placeholder { color: var(--ink-faint); }
+
+  .otp-row { display: grid; grid-template-columns: 1fr 80px auto; gap: 8px; }
+  .otp-row input { min-width: 0; }
+
+  .hint { font-size: 0.75rem; margin-top: 4px; font-weight: 700; }
+  .hint.weak { color: var(--red); }
+  .hint.medium { color: var(--orange); }
+  .hint.strong { color: var(--green); }
+  .hint.match { color: var(--green); }
+  .hint.mismatch { color: var(--red); }
+
+  .btn-main {
+    width: 100%; padding: 13px;
+    background: var(--blue);
+    border: none; border-radius: 12px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem; font-weight: 800;
+    cursor: pointer; transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .btn-main:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,0.35); }
+  .btn-main:active { transform: none; }
+
+  .btn-small {
+    padding: 11px 14px;
+    background: var(--sky); border: 2px solid #e5e7eb;
+    border-radius: 12px; color: var(--blue);
+    font-family: 'Nunito', sans-serif; font-size: 0.8rem; font-weight: 800;
+    cursor: pointer; white-space: nowrap; transition: all 0.2s;
+  }
+  .btn-small:hover { border-color: var(--blue); background: rgba(59,130,246,0.08); }
+
+  .msg {
+    margin-top: 12px; padding: 10px 14px;
+    border-radius: 10px; font-size: 0.82rem; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .msg.err { background: #fef2f2; color: var(--red); border: 1.5px solid #fecaca; }
+  .msg.ok { background: #f0fdf4; color: var(--green); border: 1.5px solid #bbf7d0; }
+
+  /* ── APP ── */
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  .navbar {
+    background: var(--white);
+    border-bottom: 2px solid rgba(0,0,0,0.06);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 62px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .navbar-brand {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .brand-emoji { font-size: 26px; }
+  .brand-name {
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem; color: var(--blue); font-weight: 700;
+  }
+
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 16px;
+    border-radius: 9px; border: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.83rem; font-weight: 700;
+    cursor: pointer; transition: all 0.18s;
+    background: transparent; color: var(--ink-faint);
+  }
+  .nav-tab:hover { background: var(--sky); color: var(--ink); }
+  .nav-tab.active { background: var(--blue); color: var(--white); }
+
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .user-chip {
+    background: var(--mint);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.8rem; font-weight: 800;
+    color: #166534;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .online-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    animation: glow 1.5s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 0 4px var(--green); }
+    50% { box-shadow: 0 0 10px var(--green); }
+  }
+  .btn-logout {
+    padding: 6px 14px;
+    background: #fef2f2; border: 1.5px solid #fecaca;
+    border-radius: 9px; color: var(--red);
+    font-family: 'Nunito', sans-serif; font-size: 0.8rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-logout:hover { background: #fee2e2; }
+
+  /* ── MAIN CONTENT ── */
+  .main { flex: 1; padding: 28px 24px; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+  .page-heading { margin-bottom: 24px; }
+  .page-heading h1 {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem; font-weight: 700; color: var(--ink);
+  }
+  .page-heading h1 span { color: var(--blue); }
+  .page-heading p { font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; font-weight: 600; }
+
+  /* ── VEHICLE GRID ── */
+  .v-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+  }
+
+  .v-card {
+    background: var(--white);
+    border-radius: 18px;
+    border: 2px solid transparent;
+    box-shadow: var(--card-shadow);
+    padding: 20px 14px 14px;
+    display: flex; flex-direction: column; align-items: center;
+    position: relative; overflow: hidden;
+    transition: all 0.2s; cursor: default;
+  }
+  .v-card:hover { transform: translateY(-3px); box-shadow: var(--card-shadow-hover); border-color: #dbeafe; }
+  .v-card-color-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    border-radius: 18px 18px 0 0;
+  }
+  .v-card:nth-child(1) .v-card-color-bar { background: var(--blue); }
+  .v-card:nth-child(2) .v-card-color-bar { background: var(--orange); }
+  .v-card:nth-child(3) .v-card-color-bar { background: var(--green); }
+  .v-card:nth-child(4) .v-card-color-bar { background: var(--purple); }
+  .v-card:nth-child(5) .v-card-color-bar { background: var(--red); }
+  .v-card:nth-child(6) .v-card-color-bar { background: #06b6d4; }
+  .v-card:nth-child(7) .v-card-color-bar { background: #f59e0b; }
+  .v-card:nth-child(8) .v-card-color-bar { background: #ec4899; }
+  .v-card:nth-child(9) .v-card-color-bar { background: #14b8a6; }
+  .v-card:nth-child(10) .v-card-color-bar { background: #6366f1; }
+
+  .v-del {
+    position: absolute; top: 10px; right: 8px;
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-faint); padding: 4px; border-radius: 6px;
+    font-size: 0.9rem; transition: all 0.15s;
+  }
+  .v-del:hover { color: var(--red); background: #fef2f2; }
+
+  .v-emoji { font-size: 40px; margin: 8px 0 6px; }
+  .v-name {
+    font-size: 0.75rem; font-weight: 800;
+    color: var(--ink-light); letter-spacing: 0.5px;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .v-count {
+    font-family: 'Caveat', cursive;
+    font-size: 2.8rem; font-weight: 700;
+    color: var(--ink); line-height: 1; margin-bottom: 10px;
+    transition: color 0.2s;
+  }
+  .v-count.active { color: var(--blue); }
+  .v-controls { display: flex; gap: 8px; }
+  .v-btn {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    border: 2px solid #e5e7eb;
+    background: var(--sky); color: var(--ink);
+    font-size: 1.1rem; font-weight: 900;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .v-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+  .v-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .v-btn.plus:hover:not(:disabled) { border-color: var(--green); color: var(--green); background: #f0fdf4; }
+
+  .add-tile {
+    background: transparent;
+    border: 2.5px dashed #d1d5db;
+    border-radius: 18px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 195px; cursor: pointer;
+    transition: all 0.2s; gap: 8px;
+  }
+  .add-tile:hover { border-color: var(--blue); background: #eff6ff; }
+  .add-tile-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px; background: var(--sky);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; color: var(--ink-faint);
+    transition: all 0.2s;
+  }
+  .add-tile:hover .add-tile-icon { background: var(--blue); color: var(--white); }
+  .add-tile span { font-size: 0.8rem; color: var(--ink-faint); font-weight: 700; }
+  .add-tile:hover span { color: var(--blue); }
+
+  /* ── SUMMARY ── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 18px 16px;
+    box-shadow: var(--card-shadow);
+  }
+  .stat-box-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--ink-faint); letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-box-num {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem; font-weight: 700; color: var(--blue);
+  }
+  .stat-box.highlight { background: var(--blue); }
+  .stat-box.highlight .stat-box-label { color: rgba(255,255,255,0.7); }
+  .stat-box.highlight .stat-box-num { color: var(--white); }
+
+  .clear-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; margin-bottom: 20px;
+    background: #fef2f2; border: 1.5px solid #fecaca;
+    border-radius: 10px; color: var(--red);
+    font-family: 'Nunito', sans-serif; font-size: 0.82rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .clear-btn:hover { background: #fee2e2; }
+
+  .summary-table-wrap {
+    background: var(--white);
+    border-radius: 18px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .summary-table-title {
+    padding: 16px 20px; border-bottom: 2px solid var(--sky);
+    font-weight: 800; font-size: 0.9rem; color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--sky); }
+  th {
+    padding: 12px 14px; text-align: left;
+    font-size: 0.7rem; font-weight: 800; color: var(--ink-light);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px; font-size: 0.85rem; color: var(--ink-light);
+    border-bottom: 1px solid #f1f5f9; white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+  .td-name { color: var(--ink); font-weight: 800; }
+  .td-num { font-family: 'Caveat', cursive; font-size: 1.1rem; color: var(--ink); }
+  .td-total { color: var(--blue); font-family: 'Caveat', cursive; font-size: 1.2rem; font-weight: 700; }
+  .total-row td { background: var(--sky); font-weight: 800; border-top: 2px solid #e2e8f0; }
+  .total-row .td-total { color: var(--blue); font-size: 1.4rem; }
+
+  .empty-state {
+    padding: 60px 20px; text-align: center; color: var(--ink-faint);
+  }
+  .empty-state .e-icon { font-size: 52px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-weight: 700; font-size: 0.9rem; }
+
+  /* ── MODAL ── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,23,42,0.45);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--white);
+    border-radius: 20px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    overflow: hidden;
+    animation: popIn 0.2s ease;
+  }
+  .modal-top {
+    padding: 20px 20px 16px;
+    border-bottom: 2px solid var(--sky);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .modal-icon-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+  }
+  .modal-icon-badge.warn { background: #fef2f2; }
+  .modal-icon-badge.info { background: #eff6ff; }
+  .modal-top h3 { font-size: 1rem; font-weight: 800; flex: 1; }
+  .modal-x {
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-faint); padding: 5px; border-radius: 7px;
+    display: flex; align-items: center; transition: all 0.15s;
+  }
+  .modal-x:hover { background: var(--sky); color: var(--ink); }
+  .modal-body { padding: 20px; }
+  .modal-body p { font-size: 0.9rem; color: var(--ink-light); line-height: 1.6; }
+  .modal-body small { font-size: 0.78rem; color: var(--ink-faint); display: block; margin-top: 5px; }
+  .modal-preview { font-size: 48px; text-align: center; margin-bottom: 10px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-cancel {
+    flex: 1; padding: 11px;
+    background: var(--sky); border: 2px solid #e5e7eb;
+    border-radius: 11px; color: var(--ink-light);
+    font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 800;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: #d1d5db; }
+  .btn-danger {
+    flex: 1; padding: 11px;
+    background: var(--red); border: none; border-radius: 11px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-danger:hover { background: #dc2626; transform: translateY(-1px); }
+  .btn-ok {
+    flex: 1; padding: 11px;
+    background: var(--blue); border: none; border-radius: 11px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-ok:hover { background: #2563eb; }
+
+  .select-field {
+    width: 100%; padding: 11px 14px;
+    border: 2px solid #e5e7eb; border-radius: 12px;
+    background: var(--sky);
+    font-family: 'Nunito', sans-serif; font-size: 0.9rem; color: var(--ink);
+    outline: none; cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa3b2' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+    padding-right: 36px; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .select-field:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+  .select-field option { background: var(--white); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 999;
+    background: var(--white);
+    border-radius: 12px; padding: 12px 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    font-size: 0.85rem; font-weight: 700; color: var(--ink);
+    display: flex; align-items: center; gap: 9px;
+    animation: slideToast 0.25s ease;
+    max-width: 280px;
+    border-left: 4px solid var(--blue);
+  }
+  .toast.ok { border-left-color: var(--green); }
+  .toast.err { border-left-color: var(--red); }
+  @keyframes slideToast {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  .toast-icon { font-size: 1.1rem; }
+
+  @media (max-width: 600px) {
+    .navbar { padding: 0 14px; }
+    .brand-name { display: none; }
+    .user-chip { display: none; }
+    .main { padding: 18px 14px; }
+    .v-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SPLASH -->
+  <div v-if="splash" class="splash">
+    <div class="splash-emoji">{{ splashEmoji }}</div>
+    <div class="splash-label">{{ splashLabel }}</div>
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- AUTH -->
+  <div v-if="!loggedIn && !splash" class="auth-page">
+    <div class="auth-box">
+      <div class="auth-header">
+        <div class="auth-logo">🚦</div>
+        <div class="auth-title">TrafficTally</div>
+        <div class="auth-sub">A vehicle counting tool for students 📋</div>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn" :class="{ active: tab === 'login' }" @click="switchTab('login')">Login</button>
+        <button class="tab-btn" :class="{ active: tab === 'register' }" @click="switchTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div v-if="tab === 'login'">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" placeholder="Enter your username" v-model.trim="f.username" @keyup.enter="doLogin">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input :type="showPwd ? 'text' : 'password'" placeholder="Enter your password" v-model="f.password" @keyup.enter="doLogin">
+        </div>
+        <button class="btn-main" @click="doLogin">Sign In →</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div v-else>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" placeholder="Min. 5 letters only (A–Z)" v-model.trim="f.username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input :type="showPwd ? 'text' : 'password'" placeholder="Min. 8 chars with letters & numbers" v-model="f.password">
+          <div v-if="f.password" class="hint" :class="pwdStrengthClass">{{ pwdStrength }}</div>
+        </div>
+        <div class="field">
+          <label>Confirm Password</label>
+          <input :type="showPwd ? 'text' : 'password'" placeholder="Repeat your password" v-model="f.confirm">
+          <div v-if="f.confirm" class="hint" :class="pwdMatch ? 'match' : 'mismatch'">
+            {{ pwdMatch ? '✓ Passwords match' : '✗ Passwords do not match' }}
+          </div>
+        </div>
+        <div class="field">
+          <label>Contact Number</label>
+          <div class="otp-row">
+            <input type="text" placeholder="9XXXXXXXXX" v-model.trim="f.contact">
+            <input type="text" placeholder="OTP" v-model.trim="f.otp">
+            <button class="btn-small" @click="sendOtp">Send</button>
+          </div>
+        </div>
+        <button class="btn-main" @click="doRegister">Create Account →</button>
+      </div>
+
+      <div class="msg err" v-if="errMsg">⚠️ {{ errMsg }}</div>
+      <div class="msg ok" v-if="okMsg">✅ {{ okMsg }}</div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div v-if="loggedIn && !splash" class="app">
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <span class="brand-emoji">🚦</span>
+        <span class="brand-name">TrafficTally</span>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab" :class="{ active: page === 'dashboard' }" @click="page = 'dashboard'">📋 Dashboard</button>
+        <button class="nav-tab" :class="{ active: page === 'summary' }" @click="goSummary">📊 Summary</button>
+      </div>
+      <div class="nav-right">
+        <div class="user-chip"><div class="online-dot"></div>{{ currentUser }}</div>
+        <button class="btn-logout" @click="confirmLogoutModal = true">Logout</button>
+      </div>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <div v-if="page === 'dashboard'" class="main">
+      <div class="page-heading">
+        <h1>Hello, <span>{{ currentUser }}</span>! 👋</h1>
+        <p>Tap + or − to count vehicles. Your data saves automatically.</p>
+      </div>
+
+      <div v-if="Object.keys(vehicles).length === 0" class="empty-state">
+        <div class="e-icon">🚗</div>
+        <p>No vehicles added yet. Click "Add Vehicle" to start!</p>
+      </div>
+
+      <div class="v-grid">
+        <div class="v-card" v-for="v in vehicleCards" :key="v.key">
+          <div class="v-card-color-bar"></div>
+          <button class="v-del" @click="openDelModal(v)" title="Remove">✕</button>
+          <div class="v-emoji">{{ v.emoji }}</div>
+          <div class="v-name">{{ v.label }}</div>
+          <div class="v-count" :class="{ active: (vehicles[v.key] || 0) > 0 }">{{ vehicles[v.key] || 0 }}</div>
+          <div class="v-controls">
+            <button class="v-btn" @click="adjust(v.key, -1)" :disabled="(vehicles[v.key] || 0) === 0">−</button>
+            <button class="v-btn plus" @click="adjust(v.key, +1)">+</button>
+          </div>
+        </div>
+        <div class="add-tile" @click="addModal = true">
+          <div class="add-tile-icon">＋</div>
+          <span>Add Vehicle</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div v-if="page === 'summary'" class="main">
+      <div class="page-heading">
+        <h1>Vehicle <span>Summary</span> 📊</h1>
+        <p>Totals across all registered users.</p>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-box highlight">
+          <div class="stat-box-label">Grand Total</div>
+          <div class="stat-box-num">{{ grandTotal }}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Total Users</div>
+          <div class="stat-box-num">{{ users.length }}</div>
+        </div>
+        <div class="stat-box" v-for="(v, k) in columnTotals" :key="k" v-show="v > 0">
+          <div class="stat-box-label">{{ metaMap[k] ? metaMap[k].label : k }}</div>
+          <div class="stat-box-num">{{ v }}</div>
+        </div>
+      </div>
+
+      <button class="clear-btn" @click="confirmClearModal = true">🗑 Clear All Summary Data</button>
+
+      <div class="summary-table-wrap">
+        <div class="summary-table-title">📋 Breakdown by User</div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th v-for="m in vehicleMeta" :key="m.key">{{ m.emoji }} {{ m.label }}</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="u in tableData" :key="u.username">
+                <td class="td-name">{{ u.username }}</td>
+                <td class="td-num" v-for="m in vehicleMeta" :key="m.key">{{ u[m.key] || 0 }}</td>
+                <td class="td-total">{{ u.total }}</td>
+              </tr>
+              <tr class="total-row">
+                <td class="td-name">Total</td>
+                <td class="td-num" v-for="m in vehicleMeta" :key="m.key">{{ columnTotals[m.key] || 0 }}</td>
+                <td class="td-total">{{ grandTotal }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div v-if="toast.show" class="toast" :class="toast.type">
+    <span class="toast-icon">{{ toast.icon }}</span>
+    {{ toast.text }}
+  </div>
+
+  <!-- ADD VEHICLE MODAL -->
+  <div v-if="addModal" class="overlay" @click.self="addModal = false">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge info">🚌</div>
+        <h3>Add a Vehicle</h3>
+        <button class="modal-x" @click="addModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Vehicle Type</label>
+          <select class="select-field" v-model="newType">
+            <option value="">Select vehicle…</option>
+            <option v-for="m in availableMeta" :key="m.key" :value="m.key">{{ m.emoji }} {{ m.label }}</option>
+          </select>
+        </div>
+        <div class="msg err" v-if="modalErr" style="margin-top:0">⚠️ {{ modalErr }}</div>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="addModal = false">Cancel</button>
+          <button class="btn-ok" @click="confirmAdd">Add Vehicle</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE VEHICLE MODAL -->
+  <div v-if="delModal" class="overlay" @click.self="delModal = false; delTarget = null">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge warn">🗑</div>
+        <h3>Remove Vehicle</h3>
+        <button class="modal-x" @click="delModal = false; delTarget = null">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <div class="modal-preview" v-if="delTarget">{{ delTarget.emoji }}</div>
+        <p>Remove <strong>{{ delTarget ? delTarget.label : '' }}</strong> from your dashboard?</p>
+        <small>Its count will be reset to zero.</small>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="delModal = false; delTarget = null">Cancel</button>
+          <button class="btn-danger" @click="confirmDel">Yes, Remove</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGOUT MODAL -->
+  <div v-if="confirmLogoutModal" class="overlay" @click.self="confirmLogoutModal = false">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge warn">👋</div>
+        <h3>Logout</h3>
+        <button class="modal-x" @click="confirmLogoutModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to log out of <strong>{{ currentUser }}</strong>?</p>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="confirmLogoutModal = false">Cancel</button>
+          <button class="btn-danger" @click="doLogout">Yes, Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLEAR SUMMARY MODAL -->
+  <div v-if="confirmClearModal" class="overlay" @click.self="confirmClearModal = false">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge warn">⚠️</div>
+        <h3>Clear All Data</h3>
+        <button class="modal-x" @click="confirmClearModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>This will reset <strong>all vehicle counts</strong> for every user to zero. This cannot be undone.</p>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="confirmClearModal = false">Cancel</button>
+          <button class="btn-danger" @click="clearAllData">Yes, Clear All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const { createApp } = Vue;
+
+const VEHICLE_META = [
+  { key: 'truck',      label: 'Truck',      emoji: '🚛' },
+  { key: 'motorcycle', label: 'Motorcycle', emoji: '🏍️' },
+  { key: 'tricycle',   label: 'Tricycle',   emoji: '🛺' },
+  { key: 'pedicab',    label: 'Pedicab',    emoji: '🚲' },
+  { key: 'car',        label: 'Car',        emoji: '🚗' },
+  { key: 'bicycle',    label: 'Bicycle',    emoji: '🚴' },
+  { key: 'bus',        label: 'Bus',        emoji: '🚌' },
+  { key: 'jeep',       label: 'Jeep',       emoji: '🚙' },
+  { key: 'boat',       label: 'Boat',       emoji: '⛵' },
+  { key: 'helicopter', label: 'Helicopter', emoji: '🚁' },
+];
+
+const META_MAP = {};
+VEHICLE_META.forEach(m => META_MAP[m.key] = m);
+
+createApp({
+  data() {
+    return {
+      splash: false,
+      splashEmoji: '🚗',
+      splashLabel: 'Loading…',
+      tab: 'login',
+      showPwd: false,
+      f: { username: '', password: '', confirm: '', contact: '', otp: '' },
+      errMsg: '', okMsg: '',
+      generatedOtp: null,
+      users: JSON.parse(localStorage.getItem('vc_users') || '[]'),
+      currentUser: localStorage.getItem('vc_current') || '',
+      vehicles: {},
+      page: 'dashboard',
+      addModal: false, newType: '', modalErr: '',
+      delModal: false, delTarget: null,
+      confirmLogoutModal: false,
+      confirmClearModal: false,
+      toast: { show: false, text: '', type: '', icon: '' },
+      toastTimer: null,
+      vehicleMeta: VEHICLE_META,
+      metaMap: META_MAP,
+    };
+  },
+  computed: {
+    loggedIn() { return !!this.currentUser; },
+    pwdStrength() {
+      const p = this.f.password;
+      if (!p) return '';
+      const hasL = /[A-Za-z]/.test(p), hasN = /\d/.test(p), hasSp = /[^A-Za-z0-9]/.test(p);
+      if (p.length < 8 || !hasL || !hasN) return '⚠ Weak — need 8+ chars with letters & numbers';
+      if (p.length >= 10 && hasL && hasN && hasSp) return '💪 Strong!';
+      return '🙂 Medium — add special characters for more security';
+    },
+    pwdStrengthClass() {
+      const s = this.pwdStrength;
+      if (s.startsWith('⚠')) return 'weak';
+      if (s.startsWith('🙂')) return 'medium';
+      if (s.startsWith('💪')) return 'strong';
+      return '';
+    },
+    pwdMatch() { return this.f.password && this.f.password === this.f.confirm; },
+    vehicleCards() {
+      return Object.keys(this.vehicles).map(k => {
+        const m = META_MAP[k];
+        return { key: k, label: m ? m.label : k, emoji: m ? m.emoji : '🚗' };
+      });
+    },
+    availableMeta() {
+      return VEHICLE_META.filter(m => !Object.prototype.hasOwnProperty.call(this.vehicles, m.key));
+    },
+    tableData() {
+      return this.users.map(u => {
+        let sv = {};
+        try { sv = JSON.parse(localStorage.getItem('vc_vehicles_' + u.username) || '{}'); } catch(e) {}
+        const row = { username: u.username };
+        let t = 0;
+        VEHICLE_META.forEach(m => { const v = sv[m.key] || 0; row[m.key] = v; t += v; });
+        row.total = t;
+        return row;
+      });
+    },
+    columnTotals() {
+      const totals = {};
+      VEHICLE_META.forEach(m => { totals[m.key] = this.tableData.reduce((s, u) => s + (u[m.key] || 0), 0); });
+      return totals;
+    },
+    grandTotal() { return Object.values(this.columnTotals).reduce((s, v) => s + v, 0); },
+  },
+  mounted() {
+    if (this.currentUser) {
+      this.loadVehicles();
+    }
+  },
+  methods: {
+    showToast(text, type='ok', icon='✅') {
+      clearTimeout(this.toastTimer);
+      this.toast = { show: true, text, type, icon };
+      this.toastTimer = setTimeout(() => { this.toast.show = false; }, 2800);
+    },
+    switchTab(t) {
+      this.tab = t; this.errMsg = ''; this.okMsg = '';
+      this.f = { username: '', password: '', confirm: '', contact: '', otp: '' };
+    },
+    loadVehicles() {
+      if (!this.currentUser) { this.vehicles = {}; return; }
+      const d = localStorage.getItem('vc_vehicles_' + this.currentUser);
+      this.vehicles = d ? JSON.parse(d) : {};
+    },
+    saveVehicles() {
+      if (!this.currentUser) return;
+      localStorage.setItem('vc_vehicles_' + this.currentUser, JSON.stringify(this.vehicles));
+    },
+    sendOtp() {
+      if (!this.f.contact || this.f.contact.length !== 10 || !/^\d+$/.test(this.f.contact)) {
+        this.errMsg = 'Enter a valid 10-digit contact number.'; return;
+      }
+      this.generatedOtp = Math.floor(1000 + Math.random() * 9000);
+      alert('Your OTP is: ' + this.generatedOtp);
+      this.okMsg = 'OTP sent! Check your number.'; this.errMsg = '';
+    },
+    doLogin() {
+      this.errMsg = ''; this.okMsg = '';
+      if (!this.f.username || !this.f.password) { this.errMsg = 'Please fill in all fields.'; return; }
+      const found = this.users.find(u => u.username === this.f.username && u.password === this.f.password);
+      if (!found) { this.errMsg = 'Wrong username or password.'; return; }
+      this.currentUser = found.username;
+      localStorage.setItem('vc_current', this.currentUser);
+      this.loadVehicles();
+      this.splash = true; this.splashEmoji = '🚌'; this.splashLabel = 'Welcome back, ' + found.username + '!';
+      setTimeout(() => { this.splash = false; this.page = 'dashboard'; }, 2000);
+    },
+    doRegister() {
+      this.errMsg = ''; this.okMsg = '';
+      const { username, password, confirm, contact, otp } = this.f;
+      if (!username || !password || !confirm || !contact || !otp) { this.errMsg = 'All fields are required.'; return; }
+      if (username.length < 5 || !/^[A-Za-z]+$/.test(username)) { this.errMsg = 'Username: min 5 letters, A–Z only.'; return; }
+      if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { this.errMsg = 'Password: min 8 chars, letters + numbers.'; return; }
+      if (password !== confirm) { this.errMsg = 'Passwords do not match.'; return; }
+      if (contact.length !== 10 || !/^\d+$/.test(contact)) { this.errMsg = 'Contact number must be 10 digits.'; return; }
+      if (!contact.startsWith('9')) { this.errMsg = 'Contact must start with 9 (e.g. 9XXXXXXXXX).'; return; }
+      if (parseInt(otp) !== this.generatedOtp) { this.errMsg = 'Incorrect OTP.'; return; }
+      if (this.users.find(u => u.username === username)) { this.errMsg = 'Username already taken.'; return; }
+      this.users.push({ username, password });
+      localStorage.setItem('vc_users', JSON.stringify(this.users));
+      this.currentUser = username;
+      localStorage.setItem('vc_current', this.currentUser);
+      this.loadVehicles();
+      this.splash = true; this.splashEmoji = '🎉'; this.splashLabel = 'Welcome, ' + username + '!';
+      setTimeout(() => { this.splash = false; this.page = 'dashboard'; }, 2000);
+    },
+    doLogout() {
+      this.confirmLogoutModal = false;
+      this.splash = true; this.splashEmoji = '👋'; this.splashLabel = 'Logging out…';
+      setTimeout(() => {
+        localStorage.removeItem('vc_current');
+        this.currentUser = '';
+        this.vehicles = {};
+        this.f = { username: '', password: '', confirm: '', contact: '', otp: '' };
+        this.tab = 'login';
+        this.splash = false;
+      }, 1600);
+    },
+    adjust(key, delta) {
+      const next = Math.max(0, (this.vehicles[key] || 0) + delta);
+      this.vehicles[key] = next;
+      if (delta > 0) this.showToast('+1 ' + (META_MAP[key]?.label || key), 'ok', META_MAP[key]?.emoji || '✅');
+    },
+    confirmAdd() {
+      const k = this.newType;
+      if (!k) { this.modalErr = 'Please select a vehicle type.'; return; }
+      if (Object.prototype.hasOwnProperty.call(this.vehicles, k)) { this.modalErr = 'Already added!'; return; }
+      this.vehicles[k] = 0;
+      this.addModal = false; this.newType = ''; this.modalErr = '';
+      this.showToast(META_MAP[k].label + ' added!', 'ok', META_MAP[k].emoji);
+    },
+    openDelModal(v) { this.delTarget = v; this.delModal = true; },
+    confirmDel() {
+      if (!this.delTarget) return;
+      const label = this.delTarget.label;
+      const n = { ...this.vehicles }; delete n[this.delTarget.key];
+      this.vehicles = n;
+      this.delModal = false; this.delTarget = null;
+      this.showToast(label + ' removed', 'err', '🗑');
+    },
+    goSummary() {
+      this.users = JSON.parse(localStorage.getItem('vc_users') || '[]');
+      this.page = 'summary';
+    },
+    clearAllData() {
+      this.users.forEach(u => {
+        localStorage.setItem('vc_vehicles_' + u.username, JSON.stringify({}));
+      });
+      this.loadVehicles();
+      this.confirmClearModal = false;
+      this.showToast('All summary data cleared!', 'err', '🗑');
+    },
+  },
+  watch: {
+    vehicles: { deep: true, handler() { this.saveVehicles(); } },
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

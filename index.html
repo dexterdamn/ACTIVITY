@@ -1,741 +1,943 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="app.css">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vehicle Counter</title>
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficTally — Vehicle Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #e8f4fd;
+    --white: #ffffff;
+    --mint: #d4f5e9;
+    --peach: #fde8d8;
+    --lavender: #ede8fd;
+    --yellow: #fdf5d4;
+    --ink: #1a1f2e;
+    --ink-light: #4a5568;
+    --ink-faint: #9aa3b2;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --orange: #f97316;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --card-shadow-hover: 0 8px 24px rgba(0,0,0,0.13);
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--sky);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(59,130,246,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(139,92,246,0.06) 0%, transparent 50%);
+  }
+
+  /* ── SPLASH ── */
+  .splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--white);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+  }
+  .splash-emoji { font-size: 56px; animation: bounce 0.8s ease infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  .splash-label {
+    font-family: 'Caveat', cursive;
+    font-size: 1.6rem; color: var(--blue); font-weight: 700;
+  }
+  .splash-dots { display: flex; gap: 6px; margin-top: 8px; }
+  .splash-dots span {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--blue);
+    animation: dotPulse 1s ease-in-out infinite;
+  }
+  .splash-dots span:nth-child(2) { animation-delay: 0.2s; background: var(--orange); }
+  .splash-dots span:nth-child(3) { animation-delay: 0.4s; background: var(--green); }
+  @keyframes dotPulse {
+    0%,100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.4); opacity: 1; }
+  }
+
+  /* ── AUTH ── */
+  .auth-page {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .auth-box {
+    background: var(--white);
+    border-radius: 24px;
+    box-shadow: var(--card-shadow-hover);
+    width: 100%; max-width: 420px;
+    padding: 40px 36px;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .auth-header { text-align: center; margin-bottom: 28px; }
+  .auth-logo { font-size: 48px; margin-bottom: 8px; }
+  .auth-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem; color: var(--blue); font-weight: 700;
+  }
+  .auth-sub { font-size: 0.85rem; color: var(--ink-faint); margin-top: 4px; }
+
+  .tab-row {
+    display: flex; gap: 4px;
+    background: var(--sky);
+    border-radius: 12px; padding: 4px;
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px;
+    border: none; border-radius: 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    background: transparent; color: var(--ink-faint);
+  }
+  .tab-btn.active {
+    background: var(--white);
+    color: var(--blue);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 0.75rem; font-weight: 800;
+    color: var(--ink-light); letter-spacing: 0.5px;
+    text-transform: uppercase; margin-bottom: 5px;
+  }
+  .field input, .field select {
+    width: 100%; padding: 11px 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem; color: var(--ink);
+    background: var(--white);
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+  .field input::placeholder { color: var(--ink-faint); }
+
+  .hint { font-size: 0.75rem; margin-top: 4px; font-weight: 700; }
+  .hint.weak { color: var(--red); }
+  .hint.medium { color: var(--orange); }
+  .hint.strong { color: var(--green); }
+  .hint.match { color: var(--green); }
+  .hint.mismatch { color: var(--red); }
+
+  .btn-main {
+    width: 100%; padding: 13px;
+    background: var(--blue);
+    border: none; border-radius: 12px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem; font-weight: 800;
+    cursor: pointer; transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .btn-main:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,0.35); }
+  .btn-main:active { transform: none; }
+
+  .msg {
+    margin-top: 12px; padding: 10px 14px;
+    border-radius: 10px; font-size: 0.82rem; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .msg.err { background: #fef2f2; color: var(--red); border: 1.5px solid #fecaca; }
+  .msg.ok { background: #f0fdf4; color: var(--green); border: 1.5px solid #bbf7d0; }
+
+  /* ── APP ── */
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  .navbar {
+    background: var(--white);
+    border-bottom: 2px solid rgba(0,0,0,0.06);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 62px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .navbar-brand {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .brand-emoji { font-size: 26px; }
+  .brand-name {
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem; color: var(--blue); font-weight: 700;
+  }
+
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 6px 16px;
+    border-radius: 9px; border: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.83rem; font-weight: 700;
+    cursor: pointer; transition: all 0.18s;
+    background: transparent; color: var(--ink-faint);
+  }
+  .nav-tab:hover { background: var(--sky); color: var(--ink); }
+  .nav-tab.active { background: var(--blue); color: var(--white); }
+
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .user-chip {
+    background: var(--mint);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.8rem; font-weight: 800;
+    color: #166534;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .online-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    animation: glow 1.5s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 0 4px var(--green); }
+    50% { box-shadow: 0 0 10px var(--green); }
+  }
+  .btn-logout {
+    padding: 6px 14px;
+    background: #fef2f2; border: 1.5px solid #fecaca;
+    border-radius: 9px; color: var(--red);
+    font-family: 'Nunito', sans-serif; font-size: 0.8rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-logout:hover { background: #fee2e2; }
+
+  /* ── MAIN CONTENT ── */
+  .main { flex: 1; padding: 28px 24px; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+  .page-heading { margin-bottom: 24px; }
+  .page-heading h1 {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem; font-weight: 700; color: var(--ink);
+  }
+  .page-heading h1 span { color: var(--blue); }
+  .page-heading p { font-size: 0.85rem; color: var(--ink-faint); margin-top: 2px; font-weight: 600; }
+
+  /* ── VEHICLE GRID ── */
+  .v-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+  }
+
+  .v-card {
+    background: var(--white);
+    border-radius: 18px;
+    border: 2px solid transparent;
+    box-shadow: var(--card-shadow);
+    padding: 20px 14px 14px;
+    display: flex; flex-direction: column; align-items: center;
+    position: relative; overflow: hidden;
+    transition: all 0.2s; cursor: default;
+  }
+  .v-card:hover { transform: translateY(-3px); box-shadow: var(--card-shadow-hover); border-color: #dbeafe; }
+  .v-card-color-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    border-radius: 18px 18px 0 0;
+  }
+  .v-card:nth-child(1) .v-card-color-bar { background: var(--blue); }
+  .v-card:nth-child(2) .v-card-color-bar { background: var(--orange); }
+  .v-card:nth-child(3) .v-card-color-bar { background: var(--green); }
+  .v-card:nth-child(4) .v-card-color-bar { background: var(--purple); }
+  .v-card:nth-child(5) .v-card-color-bar { background: var(--red); }
+  .v-card:nth-child(6) .v-card-color-bar { background: #06b6d4; }
+  .v-card:nth-child(7) .v-card-color-bar { background: #f59e0b; }
+  .v-card:nth-child(8) .v-card-color-bar { background: #ec4899; }
+  .v-card:nth-child(9) .v-card-color-bar { background: #14b8a6; }
+  .v-card:nth-child(10) .v-card-color-bar { background: #6366f1; }
+
+  .v-del {
+    position: absolute; top: 10px; right: 8px;
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-faint); padding: 4px; border-radius: 6px;
+    font-size: 0.9rem; transition: all 0.15s;
+  }
+  .v-del:hover { color: var(--red); background: #fef2f2; }
+
+  .v-emoji { font-size: 40px; margin: 8px 0 6px; }
+  .v-name {
+    font-size: 0.75rem; font-weight: 800;
+    color: var(--ink-light); letter-spacing: 0.5px;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .v-count {
+    font-family: 'Caveat', cursive;
+    font-size: 2.8rem; font-weight: 700;
+    color: var(--ink); line-height: 1; margin-bottom: 10px;
+    transition: color 0.2s;
+  }
+  .v-count.active { color: var(--blue); }
+  .v-controls { display: flex; gap: 8px; }
+  .v-btn {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    border: 2px solid #e5e7eb;
+    background: var(--sky); color: var(--ink);
+    font-size: 1.1rem; font-weight: 900;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .v-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+  .v-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .v-btn.plus:hover:not(:disabled) { border-color: var(--green); color: var(--green); background: #f0fdf4; }
+
+  .add-tile {
+    background: transparent;
+    border: 2.5px dashed #d1d5db;
+    border-radius: 18px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 195px; cursor: pointer;
+    transition: all 0.2s; gap: 8px;
+  }
+  .add-tile:hover { border-color: var(--blue); background: #eff6ff; }
+  .add-tile-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px; background: var(--sky);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; color: var(--ink-faint);
+    transition: all 0.2s;
+  }
+  .add-tile:hover .add-tile-icon { background: var(--blue); color: var(--white); }
+  .add-tile span { font-size: 0.8rem; color: var(--ink-faint); font-weight: 700; }
+  .add-tile:hover span { color: var(--blue); }
+
+  /* ── SUMMARY ── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 18px 16px;
+    box-shadow: var(--card-shadow);
+  }
+  .stat-box-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--ink-faint); letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-box-num {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem; font-weight: 700; color: var(--blue);
+  }
+  .stat-box.highlight { background: var(--blue); }
+  .stat-box.highlight .stat-box-label { color: rgba(255,255,255,0.7); }
+  .stat-box.highlight .stat-box-num { color: var(--white); }
+
+  .clear-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; margin-bottom: 20px;
+    background: #fef2f2; border: 1.5px solid #fecaca;
+    border-radius: 10px; color: var(--red);
+    font-family: 'Nunito', sans-serif; font-size: 0.82rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .clear-btn:hover { background: #fee2e2; }
+
+  .summary-table-wrap {
+    background: var(--white);
+    border-radius: 18px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .summary-table-title {
+    padding: 16px 20px; border-bottom: 2px solid var(--sky);
+    font-weight: 800; font-size: 0.9rem; color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--sky); }
+  th {
+    padding: 12px 14px; text-align: left;
+    font-size: 0.7rem; font-weight: 800; color: var(--ink-light);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px; font-size: 0.85rem; color: var(--ink-light);
+    border-bottom: 1px solid #f1f5f9; white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+  .td-name { color: var(--ink); font-weight: 800; }
+  .td-num { font-family: 'Caveat', cursive; font-size: 1.1rem; color: var(--ink); }
+  .td-total { color: var(--blue); font-family: 'Caveat', cursive; font-size: 1.2rem; font-weight: 700; }
+  .total-row td { background: var(--sky); font-weight: 800; border-top: 2px solid #e2e8f0; }
+  .total-row .td-total { color: var(--blue); font-size: 1.4rem; }
+
+  .empty-state {
+    padding: 60px 20px; text-align: center; color: var(--ink-faint);
+  }
+  .empty-state .e-icon { font-size: 52px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-weight: 700; font-size: 0.9rem; }
+
+  /* ── MODAL ── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,23,42,0.45);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--white);
+    border-radius: 20px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    overflow: hidden;
+    animation: popIn 0.2s ease;
+  }
+  .modal-top {
+    padding: 20px 20px 16px;
+    border-bottom: 2px solid var(--sky);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .modal-icon-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+  }
+  .modal-icon-badge.warn { background: #fef2f2; }
+  .modal-icon-badge.info { background: #eff6ff; }
+  .modal-top h3 { font-size: 1rem; font-weight: 800; flex: 1; }
+  .modal-x {
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-faint); padding: 5px; border-radius: 7px;
+    display: flex; align-items: center; transition: all 0.15s;
+  }
+  .modal-x:hover { background: var(--sky); color: var(--ink); }
+  .modal-body { padding: 20px; }
+  .modal-body p { font-size: 0.9rem; color: var(--ink-light); line-height: 1.6; }
+  .modal-body small { font-size: 0.78rem; color: var(--ink-faint); display: block; margin-top: 5px; }
+  .modal-preview { font-size: 48px; text-align: center; margin-bottom: 10px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-cancel {
+    flex: 1; padding: 11px;
+    background: var(--sky); border: 2px solid #e5e7eb;
+    border-radius: 11px; color: var(--ink-light);
+    font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 800;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: #d1d5db; }
+  .btn-danger {
+    flex: 1; padding: 11px;
+    background: var(--red); border: none; border-radius: 11px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-danger:hover { background: #dc2626; transform: translateY(-1px); }
+  .btn-ok {
+    flex: 1; padding: 11px;
+    background: var(--blue); border: none; border-radius: 11px;
+    color: var(--white);
+    font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-ok:hover { background: #2563eb; }
+
+  .select-field {
+    width: 100%; padding: 11px 14px;
+    border: 2px solid #e5e7eb; border-radius: 12px;
+    background: var(--sky);
+    font-family: 'Nunito', sans-serif; font-size: 0.9rem; color: var(--ink);
+    outline: none; cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa3b2' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+    padding-right: 36px; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .select-field:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+  .select-field option { background: var(--white); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 999;
+    background: var(--white);
+    border-radius: 12px; padding: 12px 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    font-size: 0.85rem; font-weight: 700; color: var(--ink);
+    display: flex; align-items: center; gap: 9px;
+    animation: slideToast 0.25s ease;
+    max-width: 280px;
+    border-left: 4px solid var(--blue);
+  }
+  .toast.ok { border-left-color: var(--green); }
+  .toast.err { border-left-color: var(--red); }
+  @keyframes slideToast {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  .toast-icon { font-size: 1.1rem; }
+
+  @media (max-width: 600px) {
+    .navbar { padding: 0 14px; }
+    .brand-name { display: none; }
+    .user-chip { display: none; }
+    .main { padding: 18px 14px; }
+    .v-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  }
+</style>
 </head>
 <body>
-
 <div id="app">
-  <!-- Logging Out Screen -->
-  <div v-if="showLogoutScreen" class="logout-screen">
-    <div class="logout-screen-content">
-      <img src="https://cdn-icons-png.flaticon.com/512/776/776588.png" alt="Vehicle" class="logout-screen-icon">
-      <h2 class="logout-screen-title">Logging out...</h2>
-      <p class="logout-screen-subtitle">See you soon!</p>
-    </div>
+
+  <!-- SPLASH -->
+  <div v-if="splash" class="splash">
+    <div class="splash-emoji">{{ splashEmoji }}</div>
+    <div class="splash-label">{{ splashLabel }}</div>
+    <div class="splash-dots"><span></span><span></span><span></span></div>
   </div>
 
-  <!-- Loading Screen (after login/register) -->
-  <div v-if="showLoadingScreen" class="loading-screen">
-    <div class="loading-content">
-      <img src="https://cdn-icons-png.flaticon.com/512/776/776588.png" alt="Vehicle" class="loading-icon loading-icon-beat">
-      <h2 class="loading-title">{{ loadingMessage }}</h2>
-      <p class="loading-subtitle">Taking you to your dashboard...</p>
-    </div>
-  </div>
-
-  <!-- Auth (Login / Register) -->
-  <div v-if="(route === 'login' || route === 'register') && !showLoadingScreen" class="auth-layout">
-    <div class="auth-curve-banner">
-      <div class="auth-brand">
-        <img src="https://cdn-icons-png.flaticon.com/512/776/776588.png" alt="Vehicle" class="auth-vehicle-icon">
-        <h1>Vehicle Counter</h1>
-      </div>
-    </div>
-    <div class="auth-card">
-      <!-- LOGIN FORM -->
-      <div v-if="route === 'login'" class="auth-form">
-        <input type="text" placeholder="Username" v-model.trim="username">
-        <div class="password-input-wrap">
-          <input :type="showPassword ? 'text' : 'password'" placeholder="Password" v-model="password">
-          <button type="button" class="password-toggle" @click="showPassword = !showPassword" :title="showPassword ? 'Hide password' : 'Show password'" :aria-label="showPassword ? 'Hide password' : 'Show password'">
-            <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-          </button>
-        </div>
-        <button class="auth-submit" @click="login">Login</button>
-        <p class="switch-auth">
-          Don't have an account?
-          <button class="link-button" @click="goToRegister"><a href="#register">Register</a></button>
-        </p>
+  <!-- AUTH -->
+  <div v-if="!loggedIn && !splash" class="auth-page">
+    <div class="auth-box">
+      <div class="auth-header">
+        <div class="auth-logo">🚦</div>
+        <div class="auth-title">TrafficTally</div>
+        <div class="auth-sub">A vehicle counting tool for students 📋</div>
       </div>
 
-      <!-- REGISTER FORM -->
-      <div v-else class="auth-form">
-        <input type="text" placeholder="Username" v-model.trim="username">
-        <div class="password-input-wrap">
-          <input :type="showPassword ? 'text' : 'password'" placeholder="Password" v-model="password">
-          <button type="button" class="password-toggle" @click="showPassword = !showPassword" :title="showPassword ? 'Hide password' : 'Show password'" :aria-label="showPassword ? 'Hide password' : 'Show password'">
-            <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-          </button>
-        </div>
-        <p class="password-hint" :class="passwordStrengthClass" v-if="password">
-          Strength: {{ passwordStrength }}
-        </p>
-        <div class="password-input-wrap">
-          <input :type="showConfirmPassword ? 'text' : 'password'" placeholder="Confirm Password" v-model="confirmpassword">
-          <button type="button" class="password-toggle" @click="showConfirmPassword = !showConfirmPassword" :title="showConfirmPassword ? 'Hide password' : 'Show password'" :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'">
-            <svg v-if="!showConfirmPassword" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-          </button>
-        </div>
-        <p class="password-confirm-hint" :class="confirmPasswordClass" v-if="confirmpassword">
-          {{ confirmPasswordMessage }}
-        </p>
-
-        <div class="otp">
-          <input type="text" placeholder="Contact Number" v-model.trim="contactnumber">
-          <input type="text" placeholder="OTP" v-model.trim="enteredOtp">
-          <button class="sendOTPbutton" @click="sendOtp">Send</button>
-        </div>
-
-        <button class="auth-submit" @click="register">Register</button>
-        <p class="switch-auth">
-          Already have an account?
-          <button class="link-button" @click="goToLogin"><a href="#login">Login</a></button>
-        </p>
+      <div class="tab-row">
+        <button class="tab-btn" :class="{ active: tab === 'login' }" @click="switchTab('login')">Login</button>
+        <button class="tab-btn" :class="{ active: tab === 'register' }" @click="switchTab('register')">Register</button>
       </div>
 
-      <p class="error" v-if="errorMessage">{{ errorMessage }}</p>
-      <p class="success" v-if="successMessage">{{ successMessage }}</p>
-    </div>
-  </div>
-
-  <!-- App (Dashboard/Summary) -->
-  <div v-else-if="!showLoadingScreen" class="app-layout">
-    <header class="dashboard-header">
-      <div class="dashboard-curve-banner">
-        <div class="dashboard-brand">
-          <img src="https://cdn-icons-png.flaticon.com/512/776/776588.png" alt="Vehicle" class="dashboard-vehicle-icon">
-          <h1>Vehicle Counter</h1>
+      <!-- LOGIN -->
+      <div v-if="tab === 'login'">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" placeholder="Enter your username" v-model.trim="f.username" @keyup.enter="doLogin">
         </div>
-        <nav class="dashboard-nav">
-          <a href="#dashboard" class="dashboard-nav-link" :class="{ active: route === 'dashboard' }">Home</a>
-          <a href="#summary" class="dashboard-nav-link" :class="{ active: route === 'summary' }">Summary</a>
-          <button class="dashboard-logout" @click="openLogoutModal">Logout</button>
-        </nav>
+        <div class="field">
+          <label>Password</label>
+          <input :type="showPwd ? 'text' : 'password'" placeholder="Enter your password" v-model="f.password" @keyup.enter="doLogin">
+        </div>
+        <button class="btn-main" @click="doLogin">Sign In →</button>
       </div>
-    </header>
 
-    <!-- Dashboard -->
-    <div v-if="route === 'dashboard'">
-      <h1 class="content content-with-icon">
-        <span><span class="dashboard-username">{{ currentUser }}</span>, Dashboard</span>
-        <svg class="content-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-      </h1>
-
-      <div class="card-container">
-        <div class="vehicle-card" v-for="v in vehicleCards" :key="v.key">
-          <button type="button" class="vehicle-delete" @click="openDeleteVehicleModal(v)" :title="'Delete ' + v.label" :aria-label="'Delete ' + v.label">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-          </button>
-          <img :src="v.img" :alt="v.label">
-          <div class="counter">
-            <p>{{ v.label }}</p>
-            <h2>{{ vehicles[v.key] ?? 0 }}</h2>
-            <button @click="increment(v.key, +1)">+</button>
-            <button @click="increment(v.key, -1)" :disabled="(vehicles[v.key] ?? 0) === 0">−</button>
+      <!-- REGISTER -->
+      <div v-else>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" placeholder="Enter your username" v-model.trim="f.username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input :type="showPwd ? 'text' : 'password'" placeholder="Min. 8 chars with letters & numbers" v-model="f.password">
+          <div v-if="f.password" class="hint" :class="pwdStrengthClass">{{ pwdStrength }}</div>
+        </div>
+        <div class="field">
+          <label>Confirm Password</label>
+          <input :type="showPwd ? 'text' : 'password'" placeholder="Repeat your password" v-model="f.confirm">
+          <div v-if="f.confirm" class="hint" :class="pwdMatch ? 'match' : 'mismatch'">
+            {{ pwdMatch ? '✓ Passwords match' : '✗ Passwords do not match' }}
           </div>
         </div>
+        <button class="btn-main" @click="doRegister">Create Account →</button>
+      </div>
 
-        <div class="vehicle-card add-vehicle-card">
-          <div class="counter">
-            <p>Add Vehicle</p>
-            <button @click="openVehicleModal">＋</button>
+      <div class="msg err" v-if="errMsg">⚠️ {{ errMsg }}</div>
+      <div class="msg ok" v-if="okMsg">✅ {{ okMsg }}</div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div v-if="loggedIn && !splash" class="app">
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <span class="brand-emoji">🚦</span>
+        <span class="brand-name">TrafficTally</span>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab" :class="{ active: page === 'dashboard' }" @click="page = 'dashboard'">📋 Dashboard</button>
+        <button class="nav-tab" :class="{ active: page === 'summary' }" @click="goSummary">📊 Summary</button>
+      </div>
+      <div class="nav-right">
+        <div class="user-chip"><div class="online-dot"></div>{{ currentUser }}</div>
+        <button class="btn-logout" @click="confirmLogoutModal = true">Logout</button>
+      </div>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <div v-if="page === 'dashboard'" class="main">
+      <div class="page-heading">
+        <h1>Hello, <span>{{ currentUser }}</span>! 👋</h1>
+        <p>Tap + or − to count vehicles. Your data saves automatically.</p>
+      </div>
+
+      <div v-if="Object.keys(vehicles).length === 0" class="empty-state">
+        <div class="e-icon">🚗</div>
+        <p>No vehicles added yet. Click "Add Vehicle" to start!</p>
+      </div>
+
+      <div class="v-grid">
+        <div class="v-card" v-for="v in vehicleCards" :key="v.key">
+          <div class="v-card-color-bar"></div>
+          <button class="v-del" @click="openDelModal(v)" title="Remove">✕</button>
+          <div class="v-emoji">{{ v.emoji }}</div>
+          <div class="v-name">{{ v.label }}</div>
+          <div class="v-count" :class="{ active: (vehicles[v.key] || 0) > 0 }">{{ vehicles[v.key] || 0 }}</div>
+          <div class="v-controls">
+            <button class="v-btn" @click="adjust(v.key, -1)" :disabled="(vehicles[v.key] || 0) === 0">−</button>
+            <button class="v-btn plus" @click="adjust(v.key, +1)">+</button>
           </div>
         </div>
+        <div class="add-tile" @click="addModal = true">
+          <div class="add-tile-icon">＋</div>
+          <span>Add Vehicle</span>
+        </div>
       </div>
     </div>
 
-    <!-- Summary -->
-    <div v-else-if="route === 'summary'">
-      <h1 class="content content-with-icon">
-        Vehicle Summary
-        <svg class="content-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
-      </h1>
+    <!-- SUMMARY -->
+    <div v-if="page === 'summary'" class="main">
+      <div class="page-heading">
+        <h1>Vehicle <span>Summary</span> 📊</h1>
+        <p>Totals across all registered users.</p>
+      </div>
 
-      <div class="summary-content">
-        <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Truck</th>
-              <th>Motorcycle</th>
-              <th>Tricycle</th>
-              <th>Pedicab</th>
-              <th>Car</th>
-              <th>Bicycle</th>
-              <th>Bus</th>
-              <th>Jeep</th>
-              <th>Boat</th>
-              <th>Helicopter</th>
-              <th>Total Vehicles</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="userData in allUsersVehicleData" :key="userData.username">
-              <td>{{ userData.username }}</td>
-              <td>{{ userData.truck || 0 }}</td>
-              <td>{{ userData.motorcycle || 0 }}</td>
-              <td>{{ userData.tricycle || 0 }}</td>
-              <td>{{ userData.pedicab || 0 }}</td>
-              <td>{{ userData.car || 0 }}</td>
-              <td>{{ userData.bicycle || 0 }}</td>
-              <td>{{ userData.bus || 0 }}</td>
-              <td>{{ userData.jeep || 0 }}</td>
-              <td>{{ userData.boat || 0 }}</td>
-              <td>{{ userData.helicopter || 0 }}</td>
-              <td><strong>{{ userData.total }}</strong></td>
-            </tr>
-            <tr class="total-row">
-              <td><strong>Total</strong></td>
-              <td><strong>{{ totalVehicles.truck }}</strong></td>
-              <td><strong>{{ totalVehicles.motorcycle }}</strong></td>
-              <td><strong>{{ totalVehicles.tricycle }}</strong></td>
-              <td><strong>{{ totalVehicles.pedicab }}</strong></td>
-              <td><strong>{{ totalVehicles.car }}</strong></td>
-              <td><strong>{{ totalVehicles.bicycle }}</strong></td>
-              <td><strong>{{ totalVehicles.bus }}</strong></td>
-              <td><strong>{{ totalVehicles.jeep }}</strong></td>
-              <td><strong>{{ totalVehicles.boat }}</strong></td>
-              <td><strong>{{ totalVehicles.helicopter }}</strong></td>
-              <td><strong>{{ grandTotalVehicles }}</strong></td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="stat-row">
+        <div class="stat-box highlight">
+          <div class="stat-box-label">Grand Total</div>
+          <div class="stat-box-num">{{ grandTotal }}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Total Users</div>
+          <div class="stat-box-num">{{ users.length }}</div>
+        </div>
+        <div class="stat-box" v-for="(v, k) in columnTotals" :key="k" v-show="v > 0">
+          <div class="stat-box-label">{{ metaMap[k] ? metaMap[k].label : k }}</div>
+          <div class="stat-box-num">{{ v }}</div>
+        </div>
+      </div>
+
+      <button class="clear-btn" @click="confirmClearModal = true">🗑 Clear All Summary Data</button>
+
+      <div class="summary-table-wrap">
+        <div class="summary-table-title">📋 Breakdown by User</div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th v-for="m in vehicleMeta" :key="m.key">{{ m.emoji }} {{ m.label }}</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="u in tableData" :key="u.username">
+                <td class="td-name">{{ u.username }}</td>
+                <td class="td-num" v-for="m in vehicleMeta" :key="m.key">{{ u[m.key] || 0 }}</td>
+                <td class="td-total">{{ u.total }}</td>
+              </tr>
+              <tr class="total-row">
+                <td class="td-name">Total</td>
+                <td class="td-num" v-for="m in vehicleMeta" :key="m.key">{{ columnTotals[m.key] || 0 }}</td>
+                <td class="td-total">{{ grandTotal }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Logout Confirmation Modal -->
-  <div v-if="showLogoutModal" class="modal-backdrop" @click.self="closeLogoutModal">
-    <div class="modal logout-modal">
-      <div class="logout-modal-header">
-        <div class="logout-icon-wrap">
-          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </div>
-        <h2>Logout</h2>
-        <button type="button" class="modal-close" @click="closeLogoutModal" aria-label="Close">&times;</button>
-      </div>
-      <div class="logout-modal-body">
-        <p class="logout-message">Are you sure you want to logout?</p>
-        <div class="logout-modal-actions">
-          <button class="logout-cancel" @click="closeLogoutModal">Cancel</button>
-          <button class="logout-confirm" @click="confirmLogout">Yes, Logout</button>
-        </div>
-      </div>
-    </div>
+  <!-- TOAST -->
+  <div v-if="toast.show" class="toast" :class="toast.type">
+    <span class="toast-icon">{{ toast.icon }}</span>
+    {{ toast.text }}
   </div>
 
-  <!-- Delete Vehicle Confirmation Modal -->
-  <div v-if="showDeleteVehicleModal" class="modal-backdrop" @click.self="closeDeleteVehicleModal">
-    <div class="modal delete-vehicle-modal">
-      <div class="delete-vehicle-modal-header">
-        <div class="delete-vehicle-icon-wrap">
-          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-        </div>
-        <h2>Remove Vehicle</h2>
-        <button type="button" class="modal-close" @click="closeDeleteVehicleModal" aria-label="Close">&times;</button>
-      </div>
-      <div class="delete-vehicle-modal-body">
-        <img v-if="vehicleToDelete" :src="vehicleToDelete.img" :alt="vehicleToDelete.label" class="delete-vehicle-preview">
-        <p class="delete-vehicle-message">Are you sure you want to remove <strong>{{ vehicleToDelete ? vehicleToDelete.label : '' }}</strong> from your vehicles?<br><span class="delete-vehicle-hint">This will reset its count to zero.</span></p>
-        <div class="delete-vehicle-modal-actions">
-          <button class="delete-vehicle-cancel" @click="closeDeleteVehicleModal">Cancel</button>
-          <button class="delete-vehicle-confirm" @click="confirmDeleteVehicle">Yes, Remove</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add Vehicle Modal (pop-up) -->
-  <div v-if="showVehicleModal" class="modal-backdrop" @click.self="closeVehicleModal">
+  <!-- ADD VEHICLE MODAL -->
+  <div v-if="addModal" class="overlay" @click.self="addModal = false">
     <div class="modal">
-      <div class="modal-header">
-        <h2>Add Vehicle</h2>
-        <button type="button" class="modal-close" @click="closeVehicleModal" aria-label="Close">&times;</button>
+      <div class="modal-top">
+        <div class="modal-icon-badge info">🚌</div>
+        <h3>Add a Vehicle</h3>
+        <button class="modal-x" @click="addModal = false">✕</button>
       </div>
       <div class="modal-body">
-        <p class="error" v-if="modalError">{{ modalError }}</p>
-        <label>
-          Type
-          <select v-model="newVehicleType">
-            <option value="">Select type</option>
-            <option value="truck">Truck</option>
-            <option value="motorcycle">Motorcycle</option>
-            <option value="tricycle">Tricycle</option>
-            <option value="pedicab">Pedicab</option>
-            <option value="car">Car</option>
-            <option value="bicycle">Bicycle</option>
-            <option value="bus">Bus</option>
-            <option value="jeep">Jeep</option>
-            <option value="boat">Boat</option>
-            <option value="helicopter">Helicopter</option>
+        <div class="field">
+          <label>Vehicle Type</label>
+          <select class="select-field" v-model="newType">
+            <option value="">Select vehicle…</option>
+            <option v-for="m in availableMeta" :key="m.key" :value="m.key">{{ m.emoji }} {{ m.label }}</option>
           </select>
-        </label>
-        <div class="modal-actions">
-          <button @click="confirmAddVehicle">Add</button>
-          <button @click="closeVehicleModal">Cancel</button>
+        </div>
+        <div class="msg err" v-if="modalErr" style="margin-top:0">⚠️ {{ modalErr }}</div>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="addModal = false">Cancel</button>
+          <button class="btn-ok" @click="confirmAdd">Add Vehicle</button>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- DELETE VEHICLE MODAL -->
+  <div v-if="delModal" class="overlay" @click.self="delModal = false; delTarget = null">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge warn">🗑</div>
+        <h3>Remove Vehicle</h3>
+        <button class="modal-x" @click="delModal = false; delTarget = null">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <div class="modal-preview" v-if="delTarget">{{ delTarget.emoji }}</div>
+        <p>Remove <strong>{{ delTarget ? delTarget.label : '' }}</strong> from your dashboard?</p>
+        <small>Its count will be reset to zero.</small>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="delModal = false; delTarget = null">Cancel</button>
+          <button class="btn-danger" @click="confirmDel">Yes, Remove</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGOUT MODAL -->
+  <div v-if="confirmLogoutModal" class="overlay" @click.self="confirmLogoutModal = false">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge warn">👋</div>
+        <h3>Logout</h3>
+        <button class="modal-x" @click="confirmLogoutModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to log out of <strong>{{ currentUser }}</strong>?</p>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="confirmLogoutModal = false">Cancel</button>
+          <button class="btn-danger" @click="doLogout">Yes, Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLEAR SUMMARY MODAL -->
+  <div v-if="confirmClearModal" class="overlay" @click.self="confirmClearModal = false">
+    <div class="modal">
+      <div class="modal-top">
+        <div class="modal-icon-badge warn">⚠️</div>
+        <h3>Clear All Data</h3>
+        <button class="modal-x" @click="confirmClearModal = false">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>This will reset <strong>all vehicle counts</strong> for every user to zero. This cannot be undone.</p>
+        <div class="modal-btns">
+          <button class="btn-cancel" @click="confirmClearModal = false">Cancel</button>
+          <button class="btn-danger" @click="clearAllData">Yes, Clear All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
 const { createApp } = Vue;
 
+const VEHICLE_META = [
+  { key: 'truck',      label: 'Truck',      emoji: '🚛' },
+  { key: 'motorcycle', label: 'Motorcycle', emoji: '🏍️' },
+  { key: 'tricycle',   label: 'Tricycle',   emoji: '🛺' },
+  { key: 'pedicab',    label: 'Pedicab',    emoji: '🚲' },
+  { key: 'car',        label: 'Car',        emoji: '🚗' },
+  { key: 'bicycle',    label: 'Bicycle',    emoji: '🚴' },
+  { key: 'bus',        label: 'Bus',        emoji: '🚌' },
+  { key: 'jeep',       label: 'Jeep',       emoji: '🚙' },
+  { key: 'boat',       label: 'Boat',       emoji: '⛵' },
+  { key: 'helicopter', label: 'Helicopter', emoji: '🚁' },
+];
+
+const META_MAP = {};
+VEHICLE_META.forEach(m => META_MAP[m.key] = m);
+
 createApp({
   data() {
     return {
-      // Simple "router" using the URL hash:
-      // - #login, #register, #dashboard, #summary
-      route: "login",
-
-      // Register form fields
-      username: "",
-      password: "",
-      confirmpassword: "",
-      contactnumber: "",
-      showPassword: false,
-      showConfirmPassword: false,
-
-      // OTP is demo-only (shown in alert)
-      otp: null,          // generated OTP
-      enteredOtp: null,   // OTP entered by user
-
-      // UI messages for validation feedback
-      errorMessage: "",
-      successMessage: "",
-
-      // Stored users (demo-only storage in localStorage)
-      users: JSON.parse(localStorage.getItem("users")) || [],
-
-      // "Session" for this demo: if present, user is considered logged in
-      currentUser: localStorage.getItem("currentUser") || "",
-
-      // Vehicle counts (auto-saved to localStorage as "vehiclesData"). Dashboard starts empty.
+      splash: false,
+      splashEmoji: '🚗',
+      splashLabel: 'Loading…',
+      tab: 'login',
+      showPwd: false,
+      f: { username: '', password: '', confirm: '' },
+      errMsg: '', okMsg: '',
+      users: JSON.parse(localStorage.getItem('vc_users') || '[]'),
+      currentUser: localStorage.getItem('vc_current') || '',
       vehicles: {},
-
-      // Add-vehicle modal state
-      showVehicleModal: false,
-      newVehicleType: "",
-      modalError: "",
-
-      // Logout confirmation modal
-      showLogoutModal: false,
-      showLogoutScreen: false,
-
-      // Delete vehicle confirmation modal
-      showDeleteVehicleModal: false,
-      vehicleToDelete: null,
-
-      // Loading screen (after login/register)
-      showLoadingScreen: false,
-      loadingMessage: ""
+      page: 'dashboard',
+      addModal: false, newType: '', modalErr: '',
+      delModal: false, delTarget: null,
+      confirmLogoutModal: false,
+      confirmClearModal: false,
+      toast: { show: false, text: '', type: '', icon: '' },
+      toastTimer: null,
+      vehicleMeta: VEHICLE_META,
+      metaMap: META_MAP,
     };
   },
   computed: {
-    isLoggedIn() {
-      // Any non-empty currentUser means "logged in"
-      return !!this.currentUser;
+    loggedIn() { return !!this.currentUser; },
+    pwdStrength() {
+      const p = this.f.password;
+      if (!p) return '';
+      const hasL = /[A-Za-z]/.test(p), hasN = /\d/.test(p), hasSp = /[^A-Za-z0-9]/.test(p);
+      if (p.length < 8 || !hasL || !hasN) return '⚠ Weak — need 8+ chars with letters & numbers';
+      if (p.length >= 10 && hasL && hasN && hasSp) return '💪 Strong!';
+      return '🙂 Medium — add special characters for more security';
     },
-    passwordStrength() {
-      const pwd = this.password || "";
-      const lengthScore = pwd.length;
-      const hasLetters = /[A-Za-z]/.test(pwd);
-      const hasNumbers = /\d/.test(pwd);
-      const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
-
-      if (!pwd) return "";
-
-      if (lengthScore < 8 || !hasLetters || !hasNumbers) {
-        return "Weak (use at least 8 characters, letters and numbers)";
-      }
-
-      if (lengthScore >= 8 && lengthScore < 10 && hasLetters && hasNumbers && !hasSpecial) {
-        return "Medium (good, but add more length or a special character to make it stronger)";
-      }
-
-      if (lengthScore >= 10 && hasLetters && hasNumbers && hasSpecial) {
-        return "Strong";
-      }
-
-      return "Medium";
+    pwdStrengthClass() {
+      const s = this.pwdStrength;
+      if (s.startsWith('⚠')) return 'weak';
+      if (s.startsWith('🙂')) return 'medium';
+      if (s.startsWith('💪')) return 'strong';
+      return '';
     },
-    passwordStrengthClass() {
-      const text = this.passwordStrength || "";
-      if (!text) return "";
-      if (text.startsWith("Weak")) return "password-weak";
-      if (text.startsWith("Medium")) return "password-medium";
-      if (text.startsWith("Strong")) return "password-strong";
-      return "";
-    },
-    confirmPasswordMessage() {
-      if (!this.confirmpassword) return "";
-      return this.password === this.confirmpassword ? "Password match" : "Password didn't match";
-    },
-    confirmPasswordClass() {
-      if (!this.confirmpassword) return "";
-      return this.password === this.confirmpassword ? "password-match" : "password-mismatch";
-    },
+    pwdMatch() { return this.f.password && this.f.password === this.f.confirm; },
     vehicleCards() {
-      // Dashboard is empty until user adds vehicles. Only show cards for keys in this.vehicles.
-      const knownMeta = [
-        { key: "truck", label: "Truck", img: "assets/truck.gif" },
-        { key: "motorcycle", label: "Motorcycle", img: "assets/motorcycle.gif" },
-        { key: "tricycle", label: "Tricycle", img: "assets/tricycle.gif" },
-        { key: "pedicab", label: "Pedicab", img: "assets/pedicab.gif" },
-        { key: "car", label: "Car", img: "assets/car.gif" },
-        { key: "bicycle", label: "Bicycle", img: "assets/bicycle.gif" },
-        { key: "bus", label: "Bus", img: "assets/bus.gif" },
-        { key: "jeep", label: "Jeep", img: "assets/jeep.gif" },
-        { key: "boat", label: "Boat", img: "assets/boat.gif" },
-        { key: "helicopter", label: "Helicopter", img: "assets/helicopter.gif" }
-      ];
-      const defaultImg = "https://cdn-icons-png.flaticon.com/512/776/776588.png";
-      const keys = Object.keys(this.vehicles || {});
-      return keys.map(key => {
-        const m = knownMeta.find(x => x.key === key);
-        const label = m ? m.label : (key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " "));
-        const img = m ? m.img : defaultImg;
-        return { key, label, img };
+      return Object.keys(this.vehicles).map(k => {
+        const m = META_MAP[k];
+        return { key: k, label: m ? m.label : k, emoji: m ? m.emoji : '🚗' };
       });
     },
-    allUsersVehicleData() {
-      // Get vehicle data for all users
-      return this.users.map(user => {
-        const key = this.userVehiclesKey(user.username);
-        const stored = localStorage.getItem(key);
-        let storedVehicles = {
-          truck: 0, motorcycle: 0, tricycle: 0, pedicab: 0, car: 0, bicycle: 0,
-          bus: 0, jeep: 0, boat: 0
-        };
-        if (stored) {
-          try {
-            storedVehicles = JSON.parse(stored) || storedVehicles;
-          } catch (e) {
-            // If parsing fails, use defaults
-          }
-        }
-        const truck = storedVehicles.truck || 0, motorcycle = storedVehicles.motorcycle || 0,
-          tricycle = storedVehicles.tricycle || 0, pedicab = storedVehicles.pedicab || 0,
-          car = storedVehicles.car || 0, bicycle = storedVehicles.bicycle || 0,
-          bus = storedVehicles.bus || 0, jeep = storedVehicles.jeep || 0,
-          boat = storedVehicles.boat || 0, helicopter = storedVehicles.helicopter || 0;
-        return {
-          username: user.username,
-          truck, motorcycle, tricycle, pedicab, car, bicycle, bus, jeep, boat, helicopter,
-          total: truck + motorcycle + tricycle + pedicab + car + bicycle + bus + jeep + boat + helicopter
-        };
+    availableMeta() {
+      return VEHICLE_META.filter(m => !Object.prototype.hasOwnProperty.call(this.vehicles, m.key));
+    },
+    tableData() {
+      return this.users.map(u => {
+        let sv = {};
+        try { sv = JSON.parse(localStorage.getItem('vc_vehicles_' + u.username) || '{}'); } catch(e) {}
+        const row = { username: u.username };
+        let t = 0;
+        VEHICLE_META.forEach(m => { const v = sv[m.key] || 0; row[m.key] = v; t += v; });
+        row.total = t;
+        return row;
       });
     },
-    totalVehicles() {
-      // Calculate totals across all users
-      const totals = {
-        truck: 0, motorcycle: 0, tricycle: 0, pedicab: 0, car: 0, bicycle: 0,
-        bus: 0, jeep: 0, boat: 0, helicopter: 0
-      };
-
-      this.allUsersVehicleData.forEach(userData => {
-        totals.truck += userData.truck || 0;
-        totals.motorcycle += userData.motorcycle || 0;
-        totals.tricycle += userData.tricycle || 0;
-        totals.pedicab += userData.pedicab || 0;
-        totals.car += userData.car || 0;
-        totals.bicycle += userData.bicycle || 0;
-        totals.bus += userData.bus || 0;
-        totals.jeep += userData.jeep || 0;
-        totals.boat += userData.boat || 0;
-        totals.helicopter += userData.helicopter || 0;
-      });
-
+    columnTotals() {
+      const totals = {};
+      VEHICLE_META.forEach(m => { totals[m.key] = this.tableData.reduce((s, u) => s + (u[m.key] || 0), 0); });
       return totals;
     },
-    grandTotalVehicles() {
-      const t = this.totalVehicles;
-      return (t.truck || 0) + (t.motorcycle || 0) + (t.tricycle || 0) + (t.pedicab || 0) +
-        (t.car || 0) + (t.bicycle || 0) + (t.bus || 0) + (t.jeep || 0) + (t.boat || 0) + (t.helicopter || 0);
-    }
+    grandTotal() { return Object.values(this.columnTotals).reduce((s, v) => s + v, 0); },
   },
   mounted() {
-    // Decide initial route based on login status
-    if (this.isLoggedIn) {
-      this.route = "dashboard";
-    } else {
-      this.route = "login";
+    if (this.currentUser) {
+      this.loadVehicles();
     }
-
-    // Load vehicle counts for the current user
-    this.loadVehiclesForCurrentUser();
-
-    // Keep `route` synced with URL hash and guard protected pages
-    const syncRouteFromHash = () => {
-      const hash = (window.location.hash || "").replace("#", "");
-      const allowed = new Set(["login", "register", "dashboard", "summary"]);
-      const desiredRaw = hash || (this.isLoggedIn ? "dashboard" : "login");
-      const desired = allowed.has(desiredRaw) ? desiredRaw : (this.isLoggedIn ? "dashboard" : "login");
-      this.route = desired;
-
-      // Guard: must be logged in to view dashboard/summary
-      if (!this.isLoggedIn && (this.route === "dashboard" || this.route === "summary")) {
-        this.route = "login";
-        window.location.hash = "#login";
-      }
-    };
-
-    window.addEventListener("hashchange", syncRouteFromHash);
-    syncRouteFromHash();
   },
   methods: {
-    userVehiclesKey(username) {
-      return `vehiclesData_${username}`;
+    showToast(text, type='ok', icon='✅') {
+      clearTimeout(this.toastTimer);
+      this.toast = { show: true, text, type, icon };
+      this.toastTimer = setTimeout(() => { this.toast.show = false; }, 2800);
     },
-    loadVehiclesForCurrentUser() {
-      if (!this.currentUser) {
-        this.vehicles = {};
-        return;
-      }
-      const key = this.userVehiclesKey(this.currentUser);
-      const storedVehicles = JSON.parse(localStorage.getItem(key));
-      if (storedVehicles && typeof storedVehicles === "object") {
-        this.vehicles = { ...storedVehicles };
-      } else {
-        this.vehicles = {};
-      }
+    switchTab(t) {
+      this.tab = t; this.errMsg = ''; this.okMsg = '';
+      this.f = { username: '', password: '', confirm: '' };
     },
-    sendOtp() {
-      // Demo OTP sender (no SMS integration)
-      if (!this.contactnumber || this.contactnumber.toString().length !== 10) {
-        this.errorMessage = "Enter a valid 10-digit contact number";
-        return;
-      }
-      // Generate random 4-digit OTP
-      this.otp = Math.floor(1000 + Math.random() * 9000);
-      alert("Your OTP is: " + this.otp); // demo only
-      this.successMessage = "OTP sent! Check alert box.";
-      this.errorMessage = "";
-    },
-    goToLogin() {
-      this.errorMessage = "";
-      this.successMessage = "";
-      this.password = "";
-      this.confirmpassword = "";
-      this.enteredOtp = null;
-      this.showPassword = false;
-      this.showConfirmPassword = false;
-      this.route = "login";
-      window.location.hash = "#login";
-    },
-    goToRegister() {
-      this.errorMessage = "";
-      this.successMessage = "";
-      this.password = "";
-      this.confirmpassword = "";
-      this.enteredOtp = null;
-      this.showPassword = false;
-      this.showConfirmPassword = false;
-      this.route = "register";
-      window.location.hash = "#register";
-    },
-    login() {
-      this.errorMessage = "";
-      this.successMessage = "";
-
-      if (!this.username || !this.password) {
-        this.errorMessage = "Username and password are required";
-        return;
-      }
-
-      const user = this.users.find(
-        u => u.username === this.username && u.password === this.password
-      );
-
-      if (!user) {
-        this.errorMessage = "Invalid username or password";
-        return;
-      }
-
-      this.currentUser = user.username;
-      localStorage.setItem("currentUser", this.currentUser);
-      this.loadVehiclesForCurrentUser();
-      this.successMessage = "Login successful!";
-      this.loadingMessage = "Welcome back, " + user.username + "!";
-      this.showLoadingScreen = true;
-      setTimeout(() => {
-        this.showLoadingScreen = false;
-        window.location.hash = "#dashboard";
-      }, 2200);
-    },
-    register() {
-      // Register + "log in" the user
-      this.errorMessage = "";
-      this.successMessage = "";
-
-      // Basic validation
-      if (!this.username || !this.password || !this.confirmpassword || !this.contactnumber || !this.enteredOtp) {
-        this.errorMessage = "All fields are required";
-        return;
-      }
-      // Username validation: minimum 5 letters
-      if (this.username.length < 5 || !/^[A-Za-z]+$/.test(this.username)) {
-        this.errorMessage = "Username must be at least 5 letters and contain only letters (A–Z)";
-        return;
-      }
-      // Password validation: at least 8 chars, alphanumeric
-      const hasLetters = /[A-Za-z]/.test(this.password);
-      const hasNumbers = /\d/.test(this.password);
-      if (this.password.length < 8 || !hasLetters || !hasNumbers) {
-        this.errorMessage = "Password is too weak. It must be at least 8 characters and contain both letters and numbers.";
-        return;
-      }
-      if (this.password !== this.confirmpassword) {
-        this.errorMessage = "Passwords do not match";
-        return;
-      }
-      // Contact number validation: 10 digits, starting with 9 (for +63 9XXXXXXXXX format)
-      const contactStr = this.contactnumber.toString();
-      if (contactStr.length !== 10 || !/^\d+$/.test(contactStr)) {
-        this.errorMessage = "Invalid contact number. It must be 10 digits.";
-        return;
-      }
-      if (!contactStr.startsWith("9")) {
-        this.errorMessage = "Invalid contact number. In +63 format it should start with 9 (e.g. 9XXXXXXXXX).";
-        return;
-      }
-      if (parseInt(this.enteredOtp) !== this.otp) {
-        this.errorMessage = "Incorrect OTP";
-        return;
-      }
-      // Check if username exists
-      const exists = this.users.find(u => u.username === this.username);
-      if (exists) {
-        this.errorMessage = "Username already exists";
-        return;
-      }
-      // Save user
-      this.users.push({ username: this.username, password: this.password });
-      localStorage.setItem("users", JSON.stringify(this.users));
-      this.currentUser = this.username;
-      localStorage.setItem("currentUser", this.currentUser);
-      this.loadVehiclesForCurrentUser();
-      this.successMessage = "Registered successfully!";
-      this.loadingMessage = "Welcome, " + this.username + "!";
-      this.showLoadingScreen = true;
-      setTimeout(() => {
-        this.showLoadingScreen = false;
-        window.location.hash = "#dashboard";
-      }, 2200);
-    },
-    openLogoutModal() {
-      this.showLogoutModal = true;
-    },
-    closeLogoutModal() {
-      this.showLogoutModal = false;
-    },
-    confirmLogout() {
-      this.closeLogoutModal();
-      this.showLogoutScreen = true;
-      setTimeout(() => {
-        this.showLogoutScreen = false;
-        this.logout();
-      }, 1800);
-    },
-    logout() {
-      // End demo session and clear auth form fields
-      localStorage.removeItem("currentUser");
-      this.currentUser = "";
-      this.username = "";
-      this.password = "";
-      this.confirmpassword = "";
-      this.contactnumber = "";
-      this.enteredOtp = null;
-      this.showPassword = false;
-      this.showConfirmPassword = false;
-      this.errorMessage = "";
-      this.successMessage = "";
-      this.route = "login";
-      window.location.hash = "#login";
-    },
-    increment(vehicleKey, delta) {
-      // Increase/decrease count, never below 0
-      const current = Number(this.vehicles[vehicleKey] ?? 0);
-      const next = Math.max(0, current + delta);
-      this.vehicles[vehicleKey] = next;
-    },
-    openVehicleModal() {
-      this.newVehicleType = "";
-      this.modalError = "";
-      this.showVehicleModal = true;
-    },
-    closeVehicleModal() {
-      this.showVehicleModal = false;
-    },
-    confirmAddVehicle() {
-      this.modalError = "";
-      const key = this.newVehicleType?.trim().toLowerCase();
-
-      if (!key) {
-        this.modalError = "Please select a vehicle type.";
-        return;
-      }
-
-      if (Object.prototype.hasOwnProperty.call(this.vehicles, key)) {
-        this.modalError = "That vehicle type already exists.";
-        return;
-      }
-
-      this.vehicles[key] = 0;
-      this.showVehicleModal = false;
-    },
-    openDeleteVehicleModal(v) {
-      this.vehicleToDelete = v;
-      this.showDeleteVehicleModal = true;
-    },
-    closeDeleteVehicleModal() {
-      this.showDeleteVehicleModal = false;
-      this.vehicleToDelete = null;
-    },
-    confirmDeleteVehicle() {
-      if (this.vehicleToDelete) {
-        this.deleteVehicle(this.vehicleToDelete.key);
-        this.closeDeleteVehicleModal();
-      }
-    },
-    deleteVehicle(vehicleKey) {
-      const next = { ...this.vehicles };
-      delete next[vehicleKey];
-      this.vehicles = next;
+    loadVehicles() {
+      if (!this.currentUser) { this.vehicles = {}; return; }
+      const d = localStorage.getItem('vc_vehicles_' + this.currentUser);
+      this.vehicles = d ? JSON.parse(d) : {};
     },
     saveVehicles() {
-      // Persist counts so summary/dashboard stay in sync across refreshes
       if (!this.currentUser) return;
-      const key = this.userVehiclesKey(this.currentUser);
-      localStorage.setItem(key, JSON.stringify(this.vehicles));
+      localStorage.setItem('vc_vehicles_' + this.currentUser, JSON.stringify(this.vehicles));
     },
-    refreshUsers() {
-      // Refresh users array from localStorage to ensure it's up to date
-      const storedUsers = JSON.parse(localStorage.getItem("users")) || [];
-      this.users = storedUsers;
-    }
+
+    doLogin() {
+      this.errMsg = ''; this.okMsg = '';
+      if (!this.f.username || !this.f.password) { this.errMsg = 'Please fill in all fields.'; return; }
+      const found = this.users.find(u => u.username === this.f.username && u.password === this.f.password);
+      if (!found) { this.errMsg = 'Wrong username or password.'; return; }
+      this.currentUser = found.username;
+      localStorage.setItem('vc_current', this.currentUser);
+      this.loadVehicles();
+      this.splash = true; this.splashEmoji = '🚌'; this.splashLabel = 'Welcome back, ' + found.username + '!';
+      setTimeout(() => { this.splash = false; this.page = 'dashboard'; }, 2000);
+    },
+    doRegister() {
+      this.errMsg = ''; this.okMsg = '';
+      const { username, password, confirm } = this.f;
+      if (!username || !password || !confirm) { this.errMsg = 'All fields are required.'; return; }
+      if (username.length < 5 || !/^[A-Za-z]+$/.test(username)) { this.errMsg = 'Username: min 5 letters, A–Z only.'; return; }
+      if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { this.errMsg = 'Password: min 8 chars, letters + numbers.'; return; }
+      if (password !== confirm) { this.errMsg = 'Passwords do not match.'; return; }
+      if (this.users.find(u => u.username === username)) { this.errMsg = 'Username already taken.'; return; }
+      this.users.push({ username, password });
+      localStorage.setItem('vc_users', JSON.stringify(this.users));
+      this.currentUser = username;
+      localStorage.setItem('vc_current', this.currentUser);
+      this.loadVehicles();
+      this.splash = true; this.splashEmoji = '🎉'; this.splashLabel = 'Welcome, ' + username + '!';
+      setTimeout(() => { this.splash = false; this.page = 'dashboard'; }, 2000);
+    },
+    doLogout() {
+      this.confirmLogoutModal = false;
+      this.splash = true; this.splashEmoji = '👋'; this.splashLabel = 'Logging out…';
+      setTimeout(() => {
+        localStorage.removeItem('vc_current');
+        this.currentUser = '';
+        this.vehicles = {};
+        this.f = { username: '', password: '', confirm: '' };
+        this.tab = 'login';
+        this.splash = false;
+      }, 1600);
+    },
+    adjust(key, delta) {
+      const next = Math.max(0, (this.vehicles[key] || 0) + delta);
+      this.vehicles[key] = next;
+      if (delta > 0) this.showToast('+1 ' + (META_MAP[key]?.label || key), 'ok', META_MAP[key]?.emoji || '✅');
+    },
+    confirmAdd() {
+      const k = this.newType;
+      if (!k) { this.modalErr = 'Please select a vehicle type.'; return; }
+      if (Object.prototype.hasOwnProperty.call(this.vehicles, k)) { this.modalErr = 'Already added!'; return; }
+      this.vehicles[k] = 0;
+      this.addModal = false; this.newType = ''; this.modalErr = '';
+      this.showToast(META_MAP[k].label + ' added!', 'ok', META_MAP[k].emoji);
+    },
+    openDelModal(v) { this.delTarget = v; this.delModal = true; },
+    confirmDel() {
+      if (!this.delTarget) return;
+      const label = this.delTarget.label;
+      const n = { ...this.vehicles }; delete n[this.delTarget.key];
+      this.vehicles = n;
+      this.delModal = false; this.delTarget = null;
+      this.showToast(label + ' removed', 'err', '🗑');
+    },
+    goSummary() {
+      this.users = JSON.parse(localStorage.getItem('vc_users') || '[]');
+      this.page = 'summary';
+    },
+    clearAllData() {
+      this.users.forEach(u => {
+        localStorage.setItem('vc_vehicles_' + u.username, JSON.stringify({}));
+      });
+      this.loadVehicles();
+      this.confirmClearModal = false;
+      this.showToast('All summary data cleared!', 'err', '🗑');
+    },
   },
   watch: {
-    vehicles: {
-      deep: true,
-      handler() {
-        // Auto-save whenever any vehicle count changes
-        this.saveVehicles();
-      }
-    },
-    currentUser() {
-      this.loadVehiclesForCurrentUser();
-    },
-    route(newRoute) {
-      // Refresh users when navigating to summary page to show latest data
-      if (newRoute === "summary") {
-        this.refreshUsers();
-      }
-    }
+    vehicles: { deep: true, handler() { this.saveVehicles(); } },
   }
-}).mount("#app");
+}).mount('#app');
 </script>
-
 </body>
 </html>
